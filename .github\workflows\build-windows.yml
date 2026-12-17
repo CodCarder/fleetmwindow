@@ -1,0 +1,17 @@
+# Free cloud build of the Windows installer (no Windows PC needed).
+# Put the whole project (the three folders) in a GitHub repository, open Actions > "Build Windows installer" > Run workflow.
+name: Build Windows installer
+on: { workflow_dispatch: {} }
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+        working-directory: 3-Windows-App
+      - run: npm run dist
+        working-directory: 3-Windows-App
+      - uses: actions/upload-artifact@v4
+        with: { name: Fleet-Permit-Tracker-Setup, path: 3-Windows-App/dist/*.exe }
