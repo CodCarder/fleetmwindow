@@ -10,7 +10,7 @@
   let TC = [];
   const R = v => FP ? FP.resolve(v) : { type: { id: '', en: '', ar: '' }, letters: '', lettersAr: '', digits: plateDigits(v.plate) };
   let LOG = {}, FORM = {}, SITE = {};
-  let DATA = null, IDS = {}, CH = [], selKey = '', root, el = {};
+  let DATA = null, IDS = {}, CH = [], selKey = '', ownerSel = '', root, el = {};
   const AR = '٠١٢٣٤٥٦٧٨٩';
   const toLatin = s => String(s || '').replace(/[٠-٩]/g, d => AR.indexOf(d));
   const plateDigits = p => { const m = toLatin(p).match(/\d+/g) || []; return m.sort((a, b) => b.length - a.length)[0] || ''; };
@@ -61,6 +61,8 @@ ul{margin:4px 0 0;padding-left:16px;font-size:12px}
   <div id="match"></div>
   <div id="check"></div>
   <div id="typechk"></div>
+  <label>Pick an owner<select id="osel"></select></label>
+  <div class="row"><button class="a" id="fillown">Fill owner ID</button><button class="a g" id="copyown">Copy owner ID</button></div>
   <label>Pick a vehicle<select id="sel"></select></label>
   <div id="picked"></div>
   <button class="a" id="fillall">Fill whole form (plate + owner ID)</button>
@@ -80,12 +82,15 @@ ul{margin:4px 0 0;padding-left:16px;font-size:12px}
   <div class="m" id="msg"></div>
 </div></div>`;
     document.documentElement.appendChild(host);
-    ['tg', 'body', 'match', 'sel', 'picked', 'fill', 'fillid', 'copy', 'copyid', 'check', 'sd', 'cmp', 'pend', 'msg', 'fillall', 'typechk', 'prog', 'fine', 'done', 'next', 'rep'].forEach(i => el[i] = root.getElementById(i));
+    ['tg', 'body', 'match', 'sel', 'picked', 'fill', 'fillid', 'copy', 'copyid', 'check', 'sd', 'cmp', 'pend', 'msg', 'osel', 'fillown', 'copyown', 'fillall', 'typechk', 'prog', 'fine', 'done', 'next', 'rep'].forEach(i => el[i] = root.getElementById(i));
     el.tg.onclick = () => { el.body.hidden = !el.body.hidden; el.tg.textContent = el.body.hidden ? '+' : '–'; };
     el.sel.onchange = () => { const v = DATA.vehicles[+el.sel.value]; selKey = v ? vkey(v) : ''; chrome.storage.local.set({ [KSEL]: selKey }); showPicked(); runCheck(); };
     el.fillall.onclick = fillAll; el.done.onclick = saveCheck; el.next.onclick = () => goNext(); el.rep.onclick = copyReport;
     el.fill.onclick = fillPlate;
     el.fillid.onclick = fillId;
+    el.osel.onchange = () => { ownerSel = el.osel.value; const v = ownerSel ? DATA.vehicles.find(x => String(x.owner).trim().toLowerCase() === ownerSel) : selected(); if (v) { selKey = vkey(v); chrome.storage.local.set({ [KSEL]: selKey }); } fillSelect(); runCheck(); };
+    el.fillown.onclick = fillOwnerId;
+    el.copyown.onclick = async () => { const o = ownerIdFor(); if (!o.name) return say('Pick an owner first.'); if (!o.id) return say('No ID saved for ' + o.name + '.'); try { await navigator.clipboard.writeText(o.id); say('ID of ' + o.name + ' copied.'); } catch (e) { say('Copy was blocked by the browser.'); } };
     el.copy.onclick = async () => { const v = selected(); if (!v) return say('Pick a vehicle first.'); try { await navigator.clipboard.writeText(plateDigits(v.plate) || v.plate); say('Plate copied. Paste it into the plate number field.'); } catch (e) { say('Copy was blocked by the browser.'); } };
     el.copyid.onclick = async () => { const v = selected(); if (!v) return say('Pick a vehicle first.'); const q = idOf(v); if (!q) return say('No ID saved for owner ' + v.owner + '. Open the extension icon and load owner-ids.json.'); try { await navigator.clipboard.writeText(q); say('ID of ' + v.owner + ' copied.'); } catch (e) { say('Copy was blocked by the browser.'); } };
     el.cmp.onclick = () => { if (!el.sd.value) return say('Pick the date shown on the site first.'); runCheck(el.sd.value); };
@@ -105,12 +110,25 @@ ul{margin:4px 0 0;padding-left:16px;font-size:12px}
     return `<div class="card ${cls || ''}"><b>${esc(v.name)}</b><span class="pill ${c}">${esc(status(v.exp))}</span><div class="m">Plate ${esc(v.plate)} · <b>${esc(FP ? FP.describe(v) : '')}</b> · Owner <b>${esc(v.owner)}</b>${v.profile ? ' · ' + esc(v.profile) : ''}</div><div class="m">Permit expires ${fmt(v.exp)}${q ? ' · ID <b>' + esc(q) + '</b>' : ' · <span style="color:#c2352b">no ID saved. Open the extension icon and load owner-ids.json</span>'}</div></div>`;
   }
   function showPicked() { const v = selected(); el.picked.innerHTML = v ? card(v) : ''; showQueue(); }
+  const ownerKey = v => String(v.owner || '').trim().toLowerCase();
+  function owners() {
+    const m = new Map();
+    DATA.vehicles.forEach(v => { const n = String(v.owner || '').trim(); if (!n || n === '—') return; const k = n.toLowerCase(); if (!m.has(k)) m.set(k, { name: n, key: k, n: 0 }); m.get(k).n++; });
+    return [...m.values()].sort((x, y) => x.name.localeCompare(y.name));
+  }
   function fillSelect() {
-    if (!DATA || !DATA.vehicles.length) { el.sel.innerHTML = '<option>No data. Open the extension icon to import.</option>'; el.fillall.disabled = el.done.disabled = el.next.disabled = el.rep.disabled = true; el.fill.disabled = el.fillid.disabled = el.copy.disabled = el.copyid.disabled = el.cmp.disabled = true; return; }
-    el.fill.disabled = el.fillid.disabled = el.copy.disabled = el.copyid.disabled = el.cmp.disabled = false;
-    el.fillall.disabled = el.done.disabled = el.next.disabled = el.rep.disabled = false;
-    el.sel.innerHTML = DATA.vehicles.map((v, i) => `<option value="${i}">${esc(v.name)} · ${esc(v.plate)} · ${esc(v.owner)}</option>`).join('');
-    let v = selected() || DATA.vehicles[0]; selKey = vkey(v); el.sel.value = String(DATA.vehicles.indexOf(v)); showPicked();
+    const off = !DATA || !DATA.vehicles.length;
+    el.fill.disabled = el.fillid.disabled = el.copy.disabled = el.copyid.disabled = el.cmp.disabled = el.fillown.disabled = el.copyown.disabled = el.osel.disabled = off;
+    el.fillall.disabled = el.done.disabled = el.next.disabled = el.rep.disabled = off;
+    if (off) { el.sel.innerHTML = '<option>No data. Open the extension icon to import.</option>'; el.osel.innerHTML = ''; return; }
+    const ol = owners(); if (ownerSel && !ol.some(o => o.key === ownerSel)) ownerSel = '';
+    let v = selected() || DATA.vehicles[0];
+    if (ownerSel && ownerKey(v) !== ownerSel) { const own = DATA.vehicles.find(x => ownerKey(x) === ownerSel); if (own) v = own; }
+    selKey = vkey(v);
+    el.osel.innerHTML = '<option value="">All owners (' + DATA.vehicles.length + ' vehicles)</option>' + ol.map(o => `<option value="${esc(o.key)}">${esc(o.name)} · ${o.n} vehicle${o.n === 1 ? '' : 's'} · ${IDS[o.key] ? '✓ ID' : 'no ID'}</option>`).join('');
+    el.osel.value = ownerSel;
+    el.sel.innerHTML = DATA.vehicles.map((x, i) => ({ x, i })).filter(r => !ownerSel || ownerKey(r.x) === ownerSel).map(r => `<option value="${r.i}">${esc(r.x.name)} · ${esc(r.x.plate)} · ${esc(r.x.owner)}</option>`).join('');
+    el.sel.value = String(DATA.vehicles.indexOf(v)); showPicked();
   }
 
   /* ---------- find fields on the page ---------- */
@@ -137,12 +155,25 @@ ul{margin:4px 0 0;padding-left:16px;font-size:12px}
   const fillPlate = () => fillForm(false);
   function fillId() {
     const v = selected(); if (!v) return say('Pick a vehicle first.');
-    const q = idOf(v); if (!q) return say('No ID number saved for owner ' + v.owner + '. Add it in the extension popup.');
+    const q = idOf(v); if (!q) return say('No ID number saved for owner ' + v.owner + '. Add it in the tracker (Owner IDs).');
+    fillIdValue(v.owner, q);
+  }
+  /* the owner chosen in "Pick an owner", or the owner of the selected vehicle */
+  function ownerIdFor() {
+    const o = ownerSel ? owners().find(x => x.key === ownerSel) : null, name = o ? o.name : (selected() || {}).owner || '';
+    return { name, id: name ? IDS[String(name).trim().toLowerCase()] || '' : '' };
+  }
+  function fillOwnerId() {
+    const o = ownerIdFor(); if (!o.name) return say('Pick an owner first.');
+    if (!o.id) return say('No ID number saved for ' + o.name + '. Add it in the tracker (Owner IDs).');
+    fillIdValue(o.name, o.id);
+  }
+  function fillIdValue(owner, q) {
     const tab = document.querySelector('a[href="#qidNum"]'); if (tab) tab.click();
     setTimeout(async () => {
       const inp = findIdInput();
-      if (inp) { setValue(inp, q); inp.focus(); say('Filled the ID number of ' + v.owner + ' (' + mask(q) + '). Press the site\'s search button.'); }
-      else { try { await navigator.clipboard.writeText(q); } catch (e) {} say('ID number field not found. The ID of ' + v.owner + ' was copied. Paste it into the field.'); }
+      if (inp) { setValue(inp, q); inp.focus(); say('Filled the ID number of ' + owner + ' (' + mask(q) + '). Press the site\'s search button.'); }
+      else { try { await navigator.clipboard.writeText(q); } catch (e) {} say('ID number field not found. The ID of ' + owner + ' was copied. Paste it into the field.'); }
     }, 250);
   }
 
@@ -257,7 +288,7 @@ ul{margin:4px 0 0;padding-left:16px;font-size:12px}
     const all = [...DATA.vehicles].sort((a, b) => a.exp.localeCompare(b.exp));
     const at = all.findIndex(v => vkey(v) === selKey);
     const v = all.slice(at + 1).find(isDue) || q[0];
-    selKey = vkey(v); el.sel.value = String(DATA.vehicles.indexOf(v)); el.fine.value = '';
+    selKey = vkey(v); if (ownerSel && ownerKey(v) !== ownerSel) { ownerSel = ''; fillSelect(); } else el.sel.value = String(DATA.vehicles.indexOf(v)); el.fine.value = '';
     await chrome.storage.local.set({ [KSEL]: selKey }); showPicked(); await fillAll();
   }
   async function saveCheck() {

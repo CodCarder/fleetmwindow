@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Fleet Permit Tracker - MOI helper",
-  "version": "1.7.1",
+  "version": "1.7.0",
   "description": "On the Qatar MOI traffic violation inquiry page, identifies which of your fleet vehicles and owners a plate belongs to, and fills the plate number from your Fleet Permit Tracker data. Shows popup notifications when permits expire.",
   "permissions": [
     "storage",

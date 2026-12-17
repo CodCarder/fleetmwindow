@@ -1,4 +1,4 @@
-FLEET PERMIT TRACKER  v1.7.1  -  what changed and how it affects you
+FLEET PERMIT TRACKER  v1.7.0  -  what changed and how it affects you
 ====================================================================
 
 WHAT I FOUND (analysis of your project and of fees2.moi.gov.qa)
@@ -37,15 +37,12 @@ C. NEW: Windows app (3-Windows-App)  - tracker + MOI helper in ONE program
    - Light: 1.1 MB of app code, only English + Arabic language packs, MOI window is created only when you open it,
      single instance, strict security policy (the helper runs only on moi.gov.qa pages).
 
-
-UPDATE v1.7.1  -  "Type of Vehicle" merged from your uploaded index.html (only that)
- - Added: Plate code (الرمز) field per vehicle; it is filled into the MOI form when you enter one (also in CSV export / Excel import).
- - The type list now uses MOI's own English names from your file (Heavy equipment, Government mechanical, Under experiment,
-   Lekhoya car, Breakdown (BN), Motor home (MH) ...). The helper recognises each type whether the MOI page shows it in Arabic
-   or English (all 36 of your file's option texts are recognised). Two of my earlier English names were wrong
-   ("Barcodon", "Under trial") and are corrected.
- - Backups saved by your uploaded version import directly (its type text, letEn, letAr, code are converted).
- - NOT taken from your file (as requested): the shared-folder auto-save and the version-text change. Our app does not need them.
+UPDATE v1.7.2  -  Owner selector in the MOI helper
+ - New "Pick an owner" list at the top of the helper panel (shows number of vehicles and whether an ID is saved).
+ - Choosing an owner shows only that owner's vehicles in "Pick a vehicle".
+ - New buttons "Fill owner ID" and "Copy owner ID": fill the ID number box for the chosen owner, no vehicle needed.
+   With "All owners" selected they use the owner of the selected vehicle.
+ - Owner IDs still come from the tracker (Database > Owner IDs); owners with no saved ID are marked "no ID".
 
 HOW TO GET THE WINDOWS APP
  Option 1 - run now, no install: unzip Fleet-Permit-Tracker-Portable-win64.zip, double-click "Fleet Permit Tracker.exe".
