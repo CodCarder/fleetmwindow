@@ -1,0 +1,7 @@
+FLEET SYSTEM v1.7.1
+===================
+READ FIRST: CHANGES-AND-HOW-TO-USE.txt
+
+1-Tracker-App       the tracker (works alone in Chrome as before)
+2-Chrome-Extension  MOI helper for Chrome (optional now)
+3-Windows-App       Windows program with both built in (build-windows.bat makes Setup.exe)

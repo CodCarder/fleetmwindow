@@ -1,0 +1,28 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Fleet Permit Alerts</title>
+<style>
+body{font:14px/1.5 system-ui,Segoe UI,Arial,sans-serif;max-width:760px;margin:32px auto;padding:0 16px;color:#10201f}
+h1{font-size:20px;margin:0 0 4px}p{color:#4b5b59}
+.box{border:1px solid #d6dfdd;border-radius:10px;padding:14px;margin-top:14px;background:#f6f9f8}
+button{background:#0b6e6a;color:#fff;border:0;border-radius:6px;padding:9px 14px;cursor:pointer;font:inherit}
+button.ghost{background:transparent;color:#10201f;border:1px solid #c5d0ce}
+select{font:inherit;padding:5px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid #e1e8e6}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#4b5b59}
+.pill{font-size:11px;font-weight:700;border-radius:99px;padding:2px 9px}
+.e{background:#fbe4e1;color:#c2352b}.s{background:#fdebd9;color:#c75d0a}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+</style></head><body>
+<h1>Permit expiry alerts</h1>
+<p>Chrome checks every hour and shows a popup once a day while any permit is expired or due soon.</p>
+<div class="box">
+  <div class="row">
+    <label><input type="checkbox" id="en"> Popup notifications on</label>
+    <label>Warn when due within <select id="days"><option>7</option><option>14</option><option>30</option><option>60</option><option>90</option></select> days</label>
+    <button class="ghost" id="test">Show test popup</button>
+  </div>
+  <p id="msg" style="margin:8px 0 0"></p>
+</div>
+<div class="box" id="list"></div>
+<script src="alerts.js"></script>
+</body></html>
