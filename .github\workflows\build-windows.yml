@@ -1,0 +1,19 @@
+name: Build Windows installer
+on: { workflow_dispatch: {} }
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: Fleet-System-v1.7/3-Windows-App
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fleet-Permit-Tracker-Setup
+          path: Fleet-System-v1.7/3-Windows-App/dist/*.exe
+          if-no-files-found: error
