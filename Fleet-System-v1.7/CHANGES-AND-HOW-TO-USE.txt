@@ -1,0 +1,67 @@
+FLEET PERMIT TRACKER  v1.7.0  -  what changed and how it affects you
+====================================================================
+
+WHAT I FOUND (analysis of your project and of fees2.moi.gov.qa)
+1. The MOI page asks for: country, PLATE TYPE (36 types: Private, Private Q / T / R, Taxi, Commercial,
+   Limousine LI, Motorcycle MO, Government ...), plate number, CODE, ENGLISH letters, ARABIC letters.
+2. Your extension only knew the digits. It ignored type and letters, and it was written to skip every
+   field named "type" / "code" / "letters". So "T 970842", "7804 Q" and a taxi "7804" were all treated alike,
+   and you had to pick type and letters by hand for every search.
+3. Two of your own vehicles are already new-style plates (T 970842 Geely, 7804 Q BMW Z4).
+4. The old setup needed Chrome + extension + "file URLs" permission + a shared folder, and loaded fonts and
+   the Excel library from the internet.
+
+WHAT I CHANGED
+A. Tracker (1-Tracker-App/index.html)
+   - New fields on every vehicle: Vehicle/plate type (the same 36 types as MOI), Plate letters (English), Arabic letters.
+   - Old vehicles need no work: "T 970842" is read as Private (T), "7804 Q" as Private (Q), plain numbers as Private.
+   - New page "Plate check" (sidebar): shows every vehicle's type + letters, lets you change the type in one click,
+     "Confirm detected types", and flags problems (letters that do not match the type, duplicate plates).
+   - The plate column now shows the type under the number; type and letters are in search, CSV export and the print report.
+   - New button "Check violations (MOI)" in the sidebar and in each vehicle profile.
+B. MOI helper (2-Chrome-Extension, v1.7.0)
+   - "Fill whole form" now sets PLATE TYPE, then letters, then number, then owner ID - from your data.
+   - "Vehicle type check" card: compares the type/letters chosen on the page with your data.
+       Matches -> green.  Differs -> "Set page to my data" or "Use page type" (saves it back to the tracker).
+   - Identification uses the page's chosen type too, so two vehicles with the same number but different types are told apart.
+   - Badges/side panel on the violation results show the type.
+   - "Check violations on MOI" from the tracker opens the page with that vehicle already filled in.
+C. NEW: Windows app (3-Windows-App)  - tracker + MOI helper in ONE program
+   - No Chrome, no extension, no file-URL setting, no shared folder: both parts share one data store.
+   - "Check violations (MOI)" opens the MOI site inside the app and fills type + letters + number + ID.
+   - Windows notifications for expired / due-soon permits (once a day, stays until closed), tray icon with tooltip,
+     keeps running in the tray, starts with Windows (turn off in tray menu > Start with Windows).
+   - Works offline (Excel import and fonts are bundled; the tracker window makes no internet calls).
+   - Data is stored in %APPDATA%\Fleet Permit Tracker; automatic daily backup (last 14 days) in the "backups" folder;
+     survives reinstall. Tray menu > Open data folder.
+   - Light: 1.1 MB of app code, only English + Arabic language packs, MOI window is created only when you open it,
+     single instance, strict security policy (the helper runs only on moi.gov.qa pages).
+
+UPDATE v1.7.2  -  Owner selector in the MOI helper
+ - New "Pick an owner" list at the top of the helper panel (shows number of vehicles and whether an ID is saved).
+ - Choosing an owner shows only that owner's vehicles in "Pick a vehicle".
+ - New buttons "Fill owner ID" and "Copy owner ID": fill the ID number box for the chosen owner, no vehicle needed.
+   With "All owners" selected they use the owner of the selected vehicle.
+ - Owner IDs still come from the tracker (Database > Owner IDs); owners with no saved ID are marked "no ID".
+
+HOW TO GET THE WINDOWS APP
+ Option 1 - run now, no install: unzip Fleet-Permit-Tracker-Portable-win64.zip, double-click "Fleet Permit Tracker.exe".
+ Option 2 - proper Setup.exe installer (Start-menu + desktop shortcut, uninstaller):
+     On any Windows PC with Node.js: double-click 3-Windows-App\build-windows.bat  ->  dist\Fleet-Permit-Tracker-Setup-1.7.0.exe
+     Or with no Windows PC: put the folders in a GitHub repo, Actions > "Build Windows installer" > Run workflow, download the .exe.
+ Windows may show "unknown publisher" (SmartScreen) because the app is not code-signed: More info > Run anyway.
+
+FIRST RUN
+ 1. Open the app. Your vehicles are there. Open "Plate check" and press "Confirm detected types".
+ 2. Set the type for any vehicle that is not Private (Taxi, Commercial, Limousine, motorcycle ...).
+ 3. Owner IDs: Database > Owner IDs (same as before). Then click "Check violations (MOI)" on a vehicle.
+ 4. If you used the Chrome extension before: nothing to import. In the app, Database > Import your old backup JSON once.
+
+IMPORTANT / HONEST NOTES
+ - I could not open the MOI site's raw HTML (only its text), so the helper finds the type list by its option TEXT and
+   the letter boxes by their LABELS ("أحرف إنجليزية", "أحرف عربية"). I tested this against a faithful copy of the form in
+   three layouts and in the real app, but not against the live site. If a field is not filled, the panel says which one,
+   and you can send me that line.
+ - English labels of the types are my translations; the Arabic text is exactly what MOI shows.
+ - The helper never presses Search or Pay for you.
+ - Owner ID numbers are stored on this PC only (as before). Keep your data folder private.
